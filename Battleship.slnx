@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="Battleship/Battleship.vcxproj" Id="babd2cdd-231a-403a-9344-469a99a8df39" />
+</Solution>
