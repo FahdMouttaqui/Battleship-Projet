@@ -2,87 +2,90 @@
 
 Board::Board()
 {
-	for (int i = 0;i < 10;i++) {
-		for (int j = 0;j < 10;j++) {
-			this->grid[i][j] = 0;
-		}
-	}
-	this->nbShips = 0;
+    for (int i = 0; i < 10; i++) {
+        for (int j = 0; j < 10; j++) {
+            grid[i][j] = 0;
+        }
+    }
+
+    nbShips = 0;
+
+    for (int i = 0; i < 5; i++) {
+        ships[i] = nullptr;
+    }
 }
 
-void Board::afficher()const
+void Board::afficher() const
 {
     cout << "  ";
-
     for (int j = 0; j < 10; j++)
         cout << j << " ";
-
     cout << endl;
 
-    for (int i = 0; i < 10; i++)
-    {
+    for (int i = 0; i < 10; i++) {
         cout << i << " ";
-
-        for (int j = 0; j < 10; j++)
-        {
+        for (int j = 0; j < 10; j++) {
             if (grid[i][j] == 0)
                 cout << ". ";
+            else if (grid[i][j] == MISS_CELL)
+                cout << "M ";
+            else if (grid[i][j] < 0)
+                cout << "X ";
             else
                 cout << grid[i][j] << " ";
         }
-
         cout << endl;
-        cout << "\n";
     }
 }
 
-
-
-
-Ship* Board::gotShot(int l, int c) {
-    if (l < 0 || l >=10 || c < 0 || c>=10)
+Ship* Board::gotShot(int l, int c)
+{
+    if (l < 0 || l >= 10 || c < 0 || c >= 10)
         return nullptr;
+
+    if (!isValid(l, c))
+        return nullptr;
+
+    // Water: remember the miss so the same cell cannot be attacked again.
+    if (grid[l][c] == 0) {
+        grid[l][c] = MISS_CELL;
+        return nullptr;
+    }
+
+    // Ship cell: mark it as hit and update the corresponding Ship object.
     if (grid[l][c] > 0) {
-        int id = grid[l][c];
-        grid[l][c] = -grid[l][c];
-        cout << "Hit!" << endl;
-        for (int i = 0;i < this->nbShips;i++) {
-            if (ships[i]->id == id) {
-                this->ships[i]->gotShot();
-                if (this->ships[i]->isSunk()) {
-                    cout << "Ship " << this->ships[i]->name << " Has sunk!" << endl;
-                    return this->ships[i];
-                }
+        int shipId = grid[l][c];
+        grid[l][c] = -shipId;
+
+        for (int i = 0; i < nbShips; i++) {
+            if (ships[i] != nullptr && ships[i]->id == shipId) {
+                ships[i]->gotShot();
+                if (ships[i]->isSunk())
+                    return ships[i];
                 return nullptr;
             }
-            
         }
-        return nullptr;
     }
-    else if(grid[l][c]==0){
-        cout << "Miss!" << endl;
-        return nullptr;
-    }
-    else if (grid[l][c] < 0) {
-        cout << "Already Hit!" << endl;
-        return nullptr;
-    }
+
+    return nullptr;
 }
 
 bool Board::allShipsSunk() const
 {
-    if (this->nbShips == 0)
+    if (nbShips == 0)
         return false;
-    for (int i = 0;i < this->nbShips;i++) {
-        if (!(this->ships[i]->isSunk()))
+
+    for (int i = 0; i < nbShips; i++) {
+        if (ships[i] == nullptr || !ships[i]->isSunk())
             return false;
     }
+
     return true;
 }
 
 void Board::addShip(Ship* S)
 {
-    if (nbShips < 5) {
+    if (S != nullptr && nbShips < 5) {
         ships[nbShips] = S;
         nbShips++;
     }
@@ -90,75 +93,72 @@ void Board::addShip(Ship* S)
 
 bool Board::isValid(int l, int c) const
 {
-    if (grid[l][c] < 0) {
+    if (l < 0 || l >= 10 || c < 0 || c >= 10)
         return false;
-    }
-    return true;
+
+    return grid[l][c] >= 0;
 }
 
-bool Board::checkEmpty(int size, int l, int c, char o)
+int Board::cellAt(int l, int c) const
 {
-    int e = 0;
-    int tc = c;
-    int tl = l;
-    
-    if (o == 'h' || o == 'H') {
+    if (l < 0 || l >= 10 || c < 0 || c >= 10)
+        return MISS_CELL;
+
+    return grid[l][c];
+}
+
+bool Board::checkEmpty(int size, int l, int c, char orientation)
+{
+    if (l < 0 || l >= 10 || c < 0 || c >= 10)
+        return false;
+
+    if (orientation == 'h' || orientation == 'H') {
         if (c + size > 10)
             return false;
-        for (int i = 0;i < size; i++) {
-            if (this->grid[l][tc] == 0) {
-                e++;
-            }
-            tc++;
+
+        for (int j = c; j < c + size; j++) {
+            if (grid[l][j] != 0)
+                return false;
         }
+        return true;
     }
-    else if (o == 'v' || o == 'V') {
+
+    if (orientation == 'v' || orientation == 'V') {
         if (l + size > 10)
             return false;
-        for (int i = 0;i < size; i++) {
-            if (this->grid[tl][c] == 0) {
-                e++;
-            }
-            tl++;
+
+        for (int i = l; i < l + size; i++) {
+            if (grid[i][c] != 0)
+                return false;
         }
+        return true;
     }
-    else {
-        cout << "invalid orientation key!" << endl;
-        return false;
-    }
-    
-    return (size == e);
+
+    return false;
 }
 
-bool Board::placeShip(Ship* S, int l, int c, char orient)
+bool Board::placeShip(Ship* S, int l, int c, char orientation)
 {
-    if (this->nbShips >= 5) {
-        cout << "can't add anymore ships!" << endl;
+    if (S == nullptr || nbShips >= 5)
         return false;
-    }
-    if (l < 0 || l>9 || c < 0 || c>9)
+
+    if (!checkEmpty(S->size, l, c, orientation))
         return false;
-    int tc = c, tl = l;
-    
-    if (!(this->checkEmpty(S->size, l, c, orient))){
-        return false;
+
+    if (orientation == 'h' || orientation == 'H') {
+        for (int j = c; j < c + S->size; j++)
+            grid[l][j] = S->id;
     }
-    for (int i = 0;i < S->size;i++) {
-        if (orient == 'h' || orient == 'H') {
-            this->grid[l][tc++] = S->id;
-        }
-        else if (orient == 'v' || orient == 'V') {
-            this->grid[tl++][c] = S->id;
-        }
+    else {
+        for (int i = l; i < l + S->size; i++)
+            grid[i][c] = S->id;
     }
-    this->addShip(S);
-    cout <<S->name<< " placed!" << endl;
+
+    addShip(S);
     return true;
 }
 
-
-Board::~Board() {
-
+Board::~Board()
+{
+    // Board stores non-owning pointers. Player owns and deletes the ships.
 }
-
-
