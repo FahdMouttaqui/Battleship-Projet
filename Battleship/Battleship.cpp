@@ -1,5 +1,6 @@
 #include <SFML/Graphics.hpp>
 #include <array>
+#include <optional>
 #include <string>
 #include <sstream>
 #include "Player.h"
